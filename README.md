@@ -1,8 +1,8 @@
 # HyveMind
 
-A bare-metal x86-64 hypervisor using Intel's Virtual Machine Extensions.
+`HyveMind` is a bare-metal x86-64 hypervisor using Intel's Virtual Machine Extensions that is capable of running multiple Linux kernel guests concurrently.
 
-To run with information being printed:
+To run `HyveMind` with debug output enabled:
 
 ```
 make qemu_run_hdd_uefi QUIET=1 DEBUG_BUILD=1
@@ -10,37 +10,46 @@ make qemu_run_hdd_uefi QUIET=1 DEBUG_BUILD=1
 
 ### Currently working on:
 
-- Per-vCPU APIC virtualization and vCPU scheduling
+- Improving vCPU scheduling
 
 ### Completed features:
 
-- Checking CPU capabilities (VMX support, etc.) for the BSP and APs
 - Bitmap page-frame allocator
 - Power-of-two freelist heap allocator
 - 4-level paging
-    - Replacing bootloader-provided page tables with custom tables
-- GDT/IDT/TSS setup
-- UART driver for serial output
-    - Including coloring via ANSI escape sequences
-- Basic spinlock implementation
-- Basic per-cpu variables support
+- Basic support for per-CPU variables
+- Spinlock implementation
+    - Support for recording locking-related debug information
+- GDT / IDT / TSS setup
 - xAPIC/x2APIC support
-    - Including support for computing the APIC timer frequency
-- Basic HPET driver to support HPET-based busy sleeping
+    - Determining the APIC timer frequency
+    - IPI support
+    - Operating in virtual wire mode
+- i8259 PIC-based external interrupt handling infrastructure
+- UART driver for serial output
+    - Coloring via ANSI escape sequences for different log levels
 - Timer infrastructure
-    - Multiple approaches for determining the TSC frequency
+    - Determining the TSC frequency from CPU-provided information or by calibrating against the HPET
     - Support for one-shot and periodic timers
-    - Min-heap implementation to manage software timers
+    - Dynamic addition and removal of timers
+    - Per-CPU heap for managing software timers
+- Basic vCPU scheduling
+    - Per-CPU task queue
+    - Idle task that is scheduled when no vCPU is runnable
+- Specification and configuration of guest VMs via a config file
+- Supporting data structures (i.e., intrusive linked list, vector, and radix tree)
 
-*Virtualization specific:*
+*Virtualization features:*
 
-- Entering & leaving VMX operation on each logical processor
-- Verifying VMX capabilities (e.g. EPT support)
-- Creating and validating VMX policies that specify the features a VM requires
-- Initializing VMCS execution control fields and the VMCS host state area
-- Initializing register & non-register VMCS guest state according to the type of guest
+- Verification of a CPU's VMX capabilities (e.g., VMX and EPT support) and entering / leaving VMX operation
+- Validation of guest virtualization policies
+- Creation and initialization of VMCS areas
 - VM-entry and VM-exit handlers
-- Creation of EPT mappings to virtualize guest physical memory
-    - Including support to copy data into a VM's address space
-- Parsing and validating `bzImage` kernel images
+- Virtualization of guest physical memory via Extended Page Tables (EPT)
+- Virtualization of local APIC accesses
+- Virtualization of external interrupts
+    - i8259 PIC virtualization
+    - Injecting pending IRQs based on vCPU interruptibility state and using interrupt-window exiting
+- Basic i8254 PIT virtualization
+- PIO device passthrough (e.g., serial devices)
 - Support for directly booting and running `bzImage` kernels via the 32-bit Linux x86 boot protocol
